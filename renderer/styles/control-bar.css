@@ -1,0 +1,279 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   myboy – Control Bar Styles
+   Layers: 0-Background | 1-WebContent | 2-ClickOverlay | 3-ControlBar
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  user-select: none;
+}
+
+#app {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ─── Control Bar ─────────────────────────────────────────────────────────── */
+
+#control-bar {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+
+  background: rgba(25, 25, 30, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+
+  padding: 0 6px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+
+  transition: opacity 0.25s ease;
+  border-radius: 10px 10px 0 0;
+}
+
+#control-bar.bar-hidden {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+#drag-region {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  /* 原生 OS 拖拽，无 IPC 延迟，比 JS 拖拽流畅 */
+  -webkit-app-region: drag;
+}
+
+/* 交互元素取消拖拽，让它们正常接收鼠标事件 */
+#control-bar button,
+#url-input,
+#opacity-panel,
+#menu-dropdown,
+input[type="range"] {
+  -webkit-app-region: no-drag;
+}
+
+/* ─── Buttons ─────────────────────────────────────────────────────────────── */
+
+#control-bar button {
+  background: transparent;
+  border: none;
+  color: #aaa;
+  cursor: pointer;
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-size: 15px;
+  line-height: 1;
+  transition: background 0.15s, color 0.15s;
+}
+
+#control-bar button:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: #eee;
+}
+
+#control-bar button:active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+#btn-menu {
+  font-size: 18px;
+  padding: 4px 8px;
+}
+
+/* ─── Menu Dropdown ───────────────────────────────────────────────────────── */
+
+.menu-wrap {
+  position: relative;
+}
+
+#menu-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 120px;
+  background: rgba(35, 35, 40, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 4px;
+  z-index: 30;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+#menu-dropdown button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  color: #ccc;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+#menu-dropdown button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.menu-sep {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 2px 8px;
+}
+
+/* ─── Navigation ──────────────────────────────────────────────────────────── */
+
+#nav-buttons {
+  display: flex;
+  gap: 1px;
+}
+
+/* ─── Address Bar ─────────────────────────────────────────────────────────── */
+
+#address-bar {
+  flex: 1;
+  min-width: 60px;
+}
+
+#url-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+  color: #bbb;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  outline: none;
+  height: 26px;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+#url-input::placeholder {
+  color: #666;
+}
+
+#url-input:focus {
+  border-color: rgba(66, 133, 244, 0.5);
+  background: rgba(255, 255, 255, 0.10);
+  color: #eee;
+}
+
+/* ─── Control Buttons ─────────────────────────────────────────────────────── */
+
+#control-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ─── Opacity Panel ───────────────────────────────────────────────────────── */
+
+.opacity-group {
+  position: relative;
+}
+
+#opacity-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 160px;
+  background: rgba(35, 35, 40, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 10px 14px;
+  z-index: 30;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#opacity-panel label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #bbb;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#opacity-panel label span {
+  min-width: 3em;
+  text-align: right;
+}
+
+/* Custom range sliders */
+#opacity-panel input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  outline: none;
+  cursor: pointer;
+}
+
+#opacity-panel input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #4285f4;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+#opacity-panel input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+/* ─── Webview Container ──────────────────────────────────────────────────── */
+
+#webview-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0 0 10px 10px;
+}
+
+#webview {
+  width: 100%;
+  height: 100%;
+  border: none;
+  transition: opacity 0.3s ease;
+  border-radius: inherit;
+}
+
+/* ─── Utility ─────────────────────────────────────────────────────────────── */
+
+.hidden {
+  display: none !important;
+}

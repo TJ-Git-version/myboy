@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>myboy</title>
+  <link rel="stylesheet" href="styles/control-bar.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ── Control Bar (Layer 3) ── -->
+    <div id="control-bar" class="bar-visible">
+      <div id="drag-region">
+        <!-- Menu -->
+        <div class="menu-wrap">
+          <button id="btn-menu" title="菜单">≡</button>
+          <div id="menu-dropdown" class="dropdown hidden">
+            <button id="menu-auto-hide">🕵️ 离开自动隐藏: 关</button>
+            <div class="menu-sep"></div>
+            <button id="menu-hide">隐藏窗口</button>
+            <button id="menu-quit">退出</button>
+          </div>
+        </div>
+
+        <!-- Navigation -->
+        <div id="nav-buttons">
+          <button id="btn-back"   title="后退">◀</button>
+          <button id="btn-forward" title="前进">▶</button>
+          <button id="btn-refresh" title="刷新">⟳</button>
+        </div>
+
+        <!-- URL Bar -->
+        <div id="address-bar">
+          <input id="url-input" type="text" placeholder="输入网址…" spellcheck="false" />
+        </div>
+
+        <!-- Controls -->
+        <div id="control-buttons">
+          <!-- Opacity -->
+          <div class="opacity-group">
+            <button id="btn-opacity" title="透明度">👁</button>
+            <div id="opacity-panel" class="opacity-panel hidden">
+              <label><span>网页</span><input id="web-opacity"  type="range" min="0" max="100" value="100" /></label>
+              <label><span>工具栏</span><input id="bar-opacity" type="range" min="0" max="100" value="100" /></label>
+            </div>
+          </div>
+
+          <!-- Click-through toggle -->
+          <!-- 🔒 = 可点击模式 / 🔓 = 点击穿透模式（点击穿透到下方窗口） -->
+          <button id="btn-click-through" title="🔒 可点击模式（点击切换穿透）">🔒</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Web Content (Layer 1) ── -->
+    <div id="webview-container">
+      <webview id="webview" allowpopups></webview>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
