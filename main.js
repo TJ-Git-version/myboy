@@ -10,6 +10,7 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 let clickThroughMode = false;
+let alwaysOnTopMode = true;        // 窗口置顶
 let isSnapped = false;
 let snapEdge = null;
 let mouseCheckTimer = null;
@@ -18,6 +19,7 @@ let autoHide = false;              // 鼠标离开时自动吸附隐藏
 let autoHideTimer = null;          // 延迟触发 autoHideSnap
 let autoHideBlockTicks = 0;        // 防止来回闪烁的冷却计数
 let snapFromAutoHide = false;      // snap 均由 auto-hide 触发（已移除手动拖拽 snap）
+let lastProximity = null;          // 缓存上次发送的鼠标接近状态，减少 IPC 频率
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -64,7 +66,7 @@ function createWindow() {
     minHeight: 200,
     transparent: true,
     frame: false,
-    alwaysOnTop: true,
+    alwaysOnTop: false,   // 启动后根据 settings 动态设置
     skipTaskbar: true,
     hasShadow: false,
     resizable: true,
@@ -86,14 +88,17 @@ function createWindow() {
   mainWindow.webContents.on('did-finish-load', () => {
     clickThroughMode = settings.get('clickThrough', false);
     autoHide = settings.get('autoHide', false);
+    alwaysOnTopMode = settings.get('alwaysOnTop', true);
     mainWindow.webContents.send('settings-loaded', {
       webOpacity:   settings.get('webOpacity', 1),
       barOpacity:   settings.get('barOpacity', 1),
       clickThrough: clickThroughMode,
       autoHide,
+      alwaysOnTop:  alwaysOnTopMode,
       lastUrl:      settings.get('lastUrl', 'https://www.douyin.com'),
     });
     applyClickThrough(clickThroughMode);
+    applyAlwaysOnTop(alwaysOnTopMode);
     mainWindow.show();
   });
 
@@ -148,6 +153,14 @@ ipcMain.on('set-window-interactive', (_e, interactive) => {
     mainWindow.setIgnoreMouseEvents(true, { forward: true });
   }
 });
+
+// ─── Always-on-top ───────────────────────────────────────────────────────────
+
+function applyAlwaysOnTop(enabled) {
+  alwaysOnTopMode = enabled;
+  if (!mainWindow) return;
+  mainWindow.setAlwaysOnTop(enabled);
+}
 
 // ─── Auto-hide ──────────────────────────────────────────────────────────────
 
@@ -218,7 +231,7 @@ function autoHideSnap() {
   slideWindow(target);
 
   // Block re-trigger for a bit
-  autoHideBlockTicks = 30;  // ~3 seconds at 100ms interval
+  autoHideBlockTicks = 3;   // ~0.3 seconds at 100ms interval
 }
 
 // ─── Mouse Tracking (poll cursor for snap-reveal & auto-hide) ─────────────
@@ -232,32 +245,44 @@ function startMouseTracking() {
     const b = mainWindow.getBounds();
     const d = getCurrentDisplay();
     const wa = d.workArea;
-    const revealMargin = 40;
 
     // Cooldown for auto-hide re-trigger
     if (autoHideBlockTicks > 0) autoHideBlockTicks--;
 
-    // ── If snapped: check if mouse is near the snap edge → reveal ──
+    // ── If snapped: check if cursor is within the original window area → reveal ──
     if (isSnapped) {
-      let near = false;
-      switch (snapEdge) {
-        case 'left':
-          near = cursor.x >= wa.x && cursor.x <= wa.x + revealMargin
+      const origX = settings.get('windowX', b.x);
+      const origY = settings.get('windowY', b.y);
+      const snapRevealMargin = 60;
+      // 优先检查：鼠标在窗口原始位置区域内
+      let shouldReveal =
+        cursor.x >= origX && cursor.x <= origX + b.width &&
+        cursor.y >= origY && cursor.y <= origY + b.height;
+      // 兜底检查：鼠标在屏幕边缘附近（防止保存的位置丢失）
+      if (!shouldReveal) {
+        switch (snapEdge) {
+          case 'left':
+            shouldReveal =
+              cursor.x >= wa.x && cursor.x <= wa.x + snapRevealMargin
               && cursor.y >= b.y && cursor.y <= b.y + b.height;
-          break;
-        case 'right':
-          near = cursor.x >= wa.x + wa.width - revealMargin && cursor.x <= wa.x + wa.width
+            break;
+          case 'right':
+            shouldReveal =
+              cursor.x >= wa.x + wa.width - snapRevealMargin && cursor.x <= wa.x + wa.width
               && cursor.y >= b.y && cursor.y <= b.y + b.height;
-          break;
-        case 'top':
-          near = cursor.y >= wa.y && cursor.y <= wa.y + revealMargin
+            break;
+          case 'top':
+            shouldReveal =
+              cursor.y >= wa.y && cursor.y <= wa.y + snapRevealMargin
               && cursor.x >= b.x && cursor.x <= b.x + b.width;
-          break;
+            break;
+        }
       }
-      if (near) {
-        // Restore to saved position (auto-hide 前保存的原始位置)
+
+      if (shouldReveal) {
+        // Restore to saved position
         const fullBounds = {
-          x: settings.get('windowX', b.x), y: settings.get('windowY', b.y),
+          x: origX, y: origY,
           width: b.width, height: b.height,
         };
         isSnapped = false;
@@ -266,7 +291,7 @@ function startMouseTracking() {
         slideWindow(fullBounds);
 
         // Block auto-hide briefly so the user can interact
-        autoHideBlockTicks = 20; // ~2 seconds
+        autoHideBlockTicks = 2;  // ~0.2 seconds
       }
       return;
     }
@@ -292,19 +317,23 @@ function startMouseTracking() {
             c2.y >= b2.y && c2.y <= b2.y + b2.height
           );
           if (stillOut) autoHideSnap();
-        }, 300);  // 延迟从 600→300ms，响应更快
+        }, 80);   // 鼠标离开约 80ms 后自动隐藏
       }
     } else {
       if (autoHideTimer) { clearTimeout(autoHideTimer); autoHideTimer = null; }
     }
 
     // Notify renderer of mouse proximity (show/hide control bar)
-    try {
-      if (!mainWindow.webContents.isDestroyed()) {
-        mainWindow.webContents.send('mouse-proximity', inside);
-      }
-    } catch (_) { /* window may be closing during timeout kill */ }
-  }, 100);  // 从 200ms→100ms，鼠标靠近响应更快
+    // 仅状态变化时发送，减少 IPC 开销
+    if (inside !== lastProximity) {
+      lastProximity = inside;
+      try {
+        if (!mainWindow.webContents.isDestroyed()) {
+          mainWindow.webContents.send('mouse-proximity', inside);
+        }
+      } catch (_) { /* window may be closing during timeout kill */ }
+    }
+  }, 100);   // 每 100ms 轮询一次鼠标位置
 }
 
 // ─── Tray ───────────────────────────────────────────────────────────────────
@@ -345,13 +374,17 @@ function createTray() {
 
 function toggleWindow() {
   if (!mainWindow) return;
+  // 如果处于自动隐藏吸附状态，快捷键唤醒（恢复原位）
+  if (isSnapped) {
+    unsnapWindow();
+    mainWindow.focus();
+    return;
+  }
   if (mainWindow.isVisible()) {
     mainWindow.hide();
   } else {
     mainWindow.show();
     mainWindow.focus();
-    // if was snapped, unsnap
-    if (isSnapped) unsnapWindow();
   }
 }
 
@@ -411,6 +444,13 @@ function setupIPC() {
     mainWindow?.webContents.send('auto-hide-changed', autoHide);
   });
 
+  // Always-on-top toggle
+  ipcMain.on('toggle-always-on-top', () => {
+    applyAlwaysOnTop(!alwaysOnTopMode);
+    settings.set('alwaysOnTop', alwaysOnTopMode);
+    mainWindow?.webContents.send('always-on-top-changed', alwaysOnTopMode);
+  });
+
   // Query current auto-hide state
   ipcMain.on('get-auto-hide', (e) => {
     e.returnValue = autoHide;
@@ -425,12 +465,23 @@ app.whenReady().then(() => {
     app.setAppUserModelId('com.myboy.app');
   }
 
+  // 拦截 webview 弹出新窗口，改为当前 webview 导航
+  app.on('web-contents-created', (_e, contents) => {
+    if (contents.getType() === 'webview') {
+      contents.setWindowOpenHandler(({ url }) => {
+        // 通知主窗口渲染进程导航到该 URL
+        mainWindow?.webContents.send('navigate-webview', url);
+        return { action: 'deny' };
+      });
+    }
+  });
+
   createWindow();
   createTray();
   setupIPC();
 
-  // Ctrl+Shift+M 全局显隐
-  globalShortcut.register('CommandOrControl+Shift+M', toggleWindow);
+  // F4 一键唤醒/隐藏（单手操作）
+  globalShortcut.register('F4', toggleWindow);
 });
 
 app.on('window-all-closed', () => { /* tray keeps app alive */ });

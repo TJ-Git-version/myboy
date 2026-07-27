@@ -12,6 +12,7 @@ const btnBack      = $('btn-back');
 const btnForward   = $('btn-forward');
 const btnRefresh   = $('btn-refresh');
 const btnClickThru = $('btn-click-through');
+const btnAlwaysOnTop = $('btn-always-on-top');
 const btnOpacity   = $('btn-opacity');
 const opacityPanel = $('opacity-panel');
 const webOpacity   = $('web-opacity');
@@ -26,6 +27,7 @@ const dragRegion   = $('drag-region');
 // ─── State ──────────────────────────────────────────────────────────────────
 let clickThroughActive = false;
 let autoHideActive = false;
+let alwaysOnTopActive = true;
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Init
@@ -54,6 +56,12 @@ document.addEventListener('DOMContentLoaded', () => {
       autoHideActive = s.autoHide;
       updateAutoHideUI();
     }
+
+    // Always-on-top
+    if (s.alwaysOnTop !== undefined) {
+      alwaysOnTopActive = s.alwaysOnTop;
+      updateAlwaysOnTopUI();
+    }
   });
 
   // ── Navigation ──
@@ -67,6 +75,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Click-through toggle ──
   btnClickThru.addEventListener('click', () => window.myboy.toggleClickThrough());
+
+  // ── Always-on-top toggle ──
+  btnAlwaysOnTop.addEventListener('click', () => window.myboy.toggleAlwaysOnTop());
 
   // ── Opacity panel ──
   btnOpacity.addEventListener('click', (e) => {
@@ -99,11 +110,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.closest('.menu-wrap')) return;
     menuDropdown.classList.add('hidden');
   });
-  menuHide.addEventListener('click', () => window.myboy.hideWindow());
-  menuQuit.addEventListener('click', () => window.myboy.quitApp());
+  menuHide.addEventListener('click', () => {
+    window.myboy.hideWindow();
+    menuDropdown.classList.add('hidden');
+  });
+  menuQuit.addEventListener('click', () => {
+    window.myboy.quitApp();
+    menuDropdown.classList.add('hidden');
+  });
 
   menuAutoHide.addEventListener('click', () => {
     window.myboy.toggleAutoHide();
+    menuDropdown.classList.add('hidden');
   });
 
   // ── Window drag (CSS `-webkit-app-region: drag` does the heavy lifting) ──
@@ -143,12 +161,30 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAutoHideUI();
   });
 
+  // Always-on-top state from main
+  window.myboy.onAlwaysOnTopChanged((enabled) => {
+    alwaysOnTopActive = enabled;
+    updateAlwaysOnTopUI();
+  });
+
   // Mouse proximity → show / hide control bar
   window.myboy.onMouseProximity((near) => {
     controlBar.classList.toggle('bar-hidden', !near);
   });
 
-  // ── Webview URL sync ──
+  // ── Webview URL sync & protocol guard ──
+  webview.addEventListener('will-navigate', (e) => {
+    // 阻止非 http/https 协议链接（如 bytedance://）触发系统弹窗
+    if (!e.url.startsWith('http://') && !e.url.startsWith('https://')) {
+      e.preventDefault();
+    }
+  });
+  // 主进程拦截弹出窗口后通知我们导航
+  window.myboy.onNavigateWebview((url) => {
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      webview.src = url;
+    }
+  });
   webview.addEventListener('did-navigate',         (e) => { urlInput.value = e.url; window.myboy.webviewUrlChanged(e.url); });
   webview.addEventListener('did-navigate-in-page', (e) => { urlInput.value = e.url; });
   webview.addEventListener('page-title-updated',   (e) => e.preventDefault());
@@ -180,6 +216,13 @@ function updateAutoHideUI() {
   menuAutoHide.textContent = autoHideActive
     ? '🕵️ 离开自动隐藏: 开 ✓'
     : '🕵️ 离开自动隐藏: 关';
+}
+
+function updateAlwaysOnTopUI() {
+  btnAlwaysOnTop.textContent = alwaysOnTopActive ? '📌' : '⬇';
+  btnAlwaysOnTop.title = alwaysOnTopActive
+    ? '📌 窗口置顶 — 浮窗保持在所有窗口前面'
+    : '⬇ 取消置顶 — 浮窗可被其他窗口覆盖';
 }
 
 /**

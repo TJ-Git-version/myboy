@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('myboy', {
   toggleClickThrough: () => ipcRenderer.send('toggle-click-through'),
   toggleAutoHide:     () => ipcRenderer.send('toggle-auto-hide'),
   getAutoHide:        () => ipcRenderer.sendSync('get-auto-hide'),
+  toggleAlwaysOnTop:  () => ipcRenderer.send('toggle-always-on-top'),
 
   // ── Window drag (native CSS drag handles movement; this only unsnaps first) ──
   windowDragStart: () => ipcRenderer.send('window-drag-start'),
@@ -39,5 +40,7 @@ contextBridge.exposeInMainWorld('myboy', {
   onBarOpacity:          (cb) => ipcRenderer.on('bar-opacity',            (_e, v) => cb(v)),
   onClickThroughChanged: (cb) => ipcRenderer.on('click-through-changed',  (_e, v) => cb(v)),
   onAutoHideChanged:     (cb) => ipcRenderer.on('auto-hide-changed',     (_e, v) => cb(v)),
+  onAlwaysOnTopChanged:  (cb) => ipcRenderer.on('always-on-top-changed', (_e, v) => cb(v)),
   onMouseProximity:      (cb) => ipcRenderer.on('mouse-proximity',        (_e, v) => cb(v)),
+  onNavigateWebview:     (cb) => ipcRenderer.on('navigate-webview',       (_e, u) => cb(u)),
 });
