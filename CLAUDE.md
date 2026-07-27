@@ -13,6 +13,57 @@ npm run build:mac      # Cross-compile macOS .tar.gz (from Windows)
 
 No test/lint commands exist yet.
 
+## Git Commit Convention
+
+Use [Conventional Commits](https://www.conventionalcommits.org/) with Chinese descriptions:
+
+```
+<type>: <subject>
+
+<optional body>
+```
+
+### Types
+
+| Type     | Usage                         | Example                                      |
+|----------|-------------------------------|----------------------------------------------|
+| `feat`   | 新功能                         | `feat: add always-on-top toggle button`      |
+| `fix`    | 修复 Bug                      | `fix: prevent external protocol popup dialog`|
+| `docs`   | 文档更新                       | `docs: update README for v1.1.0 features`    |
+| `perf`   | 性能优化                       | `perf: reduce mouse polling interval to 100ms`|
+| `refactor`| 代码重构（不改变功能）          | `refactor: extract auto-hide reveal logic`   |
+| `style`  | 代码格式（不影响功能）          | `style: fix indentation in renderer.js`      |
+| `chore`  | 构建/配置/工具链               | `chore: update electron-builder config`      |
+| `release`| 版本发布                       | `release: v1.1.0`                            |
+
+### Examples
+
+```
+feat: add always-on-top toggle button on control bar
+fix: intercept bytedance:// protocol popup on Windows
+perf: reduce mouse tracking polling to 100ms, optimize IPC
+docs: update README with new features and F4 shortcut
+release: v1.1.0
+```
+
+## GitHub Release
+
+Use `gh` CLI to create releases with artifacts:
+
+```bash
+# Create release with portable exe + installer
+gh release create v<version> \
+  --title "v<version>" \
+  --notes "## v<version> 更新内容
+
+- <bullet points>" \
+  "release/myboy-<version>-portable.exe" \
+  "release/myboy-<version>-setup.exe"
+
+# Update existing release notes
+gh release edit v<version> --notes "<markdown>"
+```
+
 ## Architecture
 
 ### Process Model (Electron)
