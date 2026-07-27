@@ -8,7 +8,9 @@
     "dev": "electron .",
     "build": "electron-builder",
     "build:portable": "electron-builder --win portable",
-    "build:installer": "electron-builder --win nsis"
+    "build:installer": "electron-builder --win nsis",
+    "build:mac": "electron-packager . myboy --platform=darwin --arch=x64 --out=release/mac --overwrite && cd release/mac && tar -czf ../myboy-1.0.0-mac-x64.tar.gz myboy-darwin-x64",
+    "build:all": "electron-builder --win portable && electron-packager . myboy --platform=darwin --arch=x64 --out=release/mac --overwrite && cd release/mac && tar -czf ../myboy-1.0.0-mac-x64.tar.gz myboy-darwin-x64"
   },
   "author": "myboy",
   "license": "MIT",
@@ -36,6 +38,11 @@
       ],
       "icon": null,
       "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": ["zip"],
+      "artifactName": "myboy-${version}-mac-${arch}.zip",
+      "category": "public.app-category.utilities"
     },
     "portable": {
       "artifactName": "myboy-${version}-portable.exe",
