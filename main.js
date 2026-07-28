@@ -128,8 +128,8 @@ function createWindow() {
   });
   mainWindow.on('closed', () => { mainWindow = null; });
 
-  // ── start mouse tracking (延迟 4 秒启动，避免开机时抢占 CPU) ──
-  setTimeout(startMouseTracking, 4000);
+  // ── start mouse tracking ──
+  startMouseTracking();
 }
 
 // ─── Click-through ──────────────────────────────────────────────────────────
@@ -239,7 +239,10 @@ function autoHideSnap() {
 function startMouseTracking() {
   if (mouseCheckTimer) return;
   mouseCheckTimer = setInterval(() => {
-    if (!mainWindow || !mainWindow.isVisible()) return;
+    if (!mainWindow || !mainWindow.isVisible()) {
+      // 窗口隐藏时暂停检查，降低后台 CPU 占用
+      return;
+    }
 
     const cursor = screen.getCursorScreenPoint();
     const b = mainWindow.getBounds();
@@ -372,8 +375,14 @@ function createTray() {
   tray.on('double-click', () => toggleWindow());
 }
 
+let toggleDebounceTimer = null;          // F4 切换防抖
+
 function toggleWindow() {
   if (!mainWindow) return;
+  // F4 防抖：500ms 内重复按只执行一次
+  if (toggleDebounceTimer) return;
+  toggleDebounceTimer = setTimeout(() => { toggleDebounceTimer = null; }, 500);
+
   // 如果处于自动隐藏吸附状态，快捷键唤醒（恢复原位）
   if (isSnapped) {
     unsnapWindow();
@@ -480,8 +489,8 @@ app.whenReady().then(() => {
   createTray();
   setupIPC();
 
-  // F4 一键唤醒/隐藏（单手操作）
-  globalShortcut.register('F4', toggleWindow);
+  // Ctrl+` 一键唤醒/隐藏（单手操作）
+  globalShortcut.register('CommandOrControl+`', toggleWindow);
 });
 
 app.on('window-all-closed', () => { /* tray keeps app alive */ });

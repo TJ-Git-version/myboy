@@ -37,9 +37,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Settings from main ──
   window.myboy.onSettingsLoaded((s) => {
     if (s.lastUrl) {
+      webview.src = s.lastUrl;
       urlInput.value = s.lastUrl;
-      // 延迟加载网页，避免开机时抢占 CPU
-      setTimeout(() => { webview.src = s.lastUrl; }, 3000);
     }
 
     // Opacity

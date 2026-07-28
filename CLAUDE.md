@@ -42,7 +42,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) with Chinese de
 feat: add always-on-top toggle button on control bar
 fix: intercept bytedance:// protocol popup on Windows
 perf: reduce mouse tracking polling to 100ms, optimize IPC
-docs: update README with new features and F4 shortcut
+docs: update README with new features and Ctrl+` shortcut
 release: v1.1.0
 ```
 
