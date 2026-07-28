@@ -128,8 +128,8 @@ function createWindow() {
   });
   mainWindow.on('closed', () => { mainWindow = null; });
 
-  // ── start mouse tracking ──
-  startMouseTracking();
+  // ── start mouse tracking (延迟 4 秒启动，避免开机时抢占 CPU) ──
+  setTimeout(startMouseTracking, 4000);
 }
 
 // ─── Click-through ──────────────────────────────────────────────────────────
