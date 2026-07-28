@@ -489,8 +489,8 @@ app.whenReady().then(() => {
   createTray();
   setupIPC();
 
-  // Ctrl+` 一键唤醒/隐藏（单手操作）
-  globalShortcut.register('CommandOrControl+`', toggleWindow);
+  // Ctrl+F1 一键唤醒/隐藏（单手操作）
+  globalShortcut.register('CommandOrControl+F1', toggleWindow);
 });
 
 app.on('window-all-closed', () => { /* tray keeps app alive */ });
